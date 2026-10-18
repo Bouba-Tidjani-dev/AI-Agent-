@@ -1,0 +1,8 @@
+
+La response.output du modèle contient plusieurs chose
+ "output": [
+    { "type": "message", "id": "msg_68b...", "role": "assistant",
+      "content": [{ "type": "output_text", "text": "Je vérifie l'heure." }] },
+    { "type": "function_call", "id": "fc_68b...", "call_id": "call_a1",
+      "name": "current_time_utc", "arguments": "{}" }
+  ]
