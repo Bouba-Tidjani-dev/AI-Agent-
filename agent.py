@@ -13,7 +13,7 @@ from tavily import TavilyClient
 load_dotenv()
 
 MEMORY_FILE = Path("memory.json")
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash"
 
 
 # ---------- MÉMOIRE ----------

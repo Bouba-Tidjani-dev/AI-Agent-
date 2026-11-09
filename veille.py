@@ -6,6 +6,8 @@ import smtplib
 import sys
 from datetime import date
 from email.message import EmailMessage
+from html import escape
+from pathlib import Path
 
 from dotenv import load_dotenv
 from google import genai
@@ -17,7 +19,8 @@ load_dotenv()
 MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
 
 # Les réglages que chacun peut changer pour adapter l'agent.
-PUBLIC = "étudiants et jeunes développeurs francophones d'Afrique"
+NOM = "Brief IA"
+PUBLIC = "tout lecteur francophone curieux, sans connaissance technique préalable"
 REQUETES = [
     "AI news this week major announcement breakthrough",
     "intelligence artificielle annonce majeure cette semaine",
@@ -42,6 +45,11 @@ Règles :
 1. Choisis une seule actualité parmi les articles fournis.
 2. Utilise uniquement le contenu fourni. N'invente rien. Recopie l'URL exactement.
 3. Si aucune actualité ne mérite d'être envoyée, réponds {{"rien": true}}.
+4. Ne mentionne jamais le public cible dans le texte (pas de « pour les étudiants… »).
+   Écris pour un lecteur curieux, sans supposer son âge, son métier ou son niveau.
+5. Si l'actualité ne concerne qu'un pays ou une région, dis-le clairement dans le texte.
+6. Pour le champ "url", choisis le lien le plus fiable parmi les articles fournis :
+   annonce officielle ou agence de presse plutôt qu'un petit site.
 
 Réponds uniquement en JSON, avec ce format :
 {{
@@ -52,6 +60,12 @@ Réponds uniquement en JSON, avec ce format :
   "a_retenir": "1 phrase",
   "url": "lien exact de l'article"
 }}"""
+
+PIED_DE_PAGE = (
+    "Ce brief est rédigé par un agent IA à partir d'articles de presse : "
+    "les détails sont à recouper avec la source. "
+    "Pour ne plus le recevoir, il suffit de répondre « stop »."
+)
 
 
 def variable(nom: str) -> str:
@@ -129,12 +143,38 @@ def choisir(articles: list[dict]) -> dict | None:
     return choix
 
 
+
+def construire_html(choix: dict) -> str:
+    """Construit une version HTML sobre et lisible de l'email."""
+    url = escape(choix["url"])
+
+    parties = [
+        '<meta charset="utf-8">',
+        f'<h2>{escape(choix["titre"])}</h2>',
+        f'<p><b>Ce qui s\'est passé</b><br>{escape(choix["ce_qui_sest_passe"])}</p>',
+        f'<p><b>Pourquoi ça compte ?</b><br>{escape(choix["pourquoi_ca_compte"])}</p>',
+    ]
+
+    if choix.get("reste_a_confirmer"):
+        parties.append(
+            f'<p><b>À vérifier</b><br>{escape(choix["reste_a_confirmer"])}</p>'
+        )
+
+    parties += [
+        f'<p><b>À retenir</b><br>{escape(choix["a_retenir"])}</p>',
+        f'<p><b>Lire la source</b><br><a href="{url}">Consulter l\'article</a></p>',
+        f'<p><small>{escape(PIED_DE_PAGE)}</small></p>',
+    ]
+
+    return "\n".join(parties)
+
+
 def envoyer(choix: dict, apercu: bool) -> None:
-    """Les mains : écrit l'email et l'envoie (ou l'affiche en mode aperçu)."""
+    """Les mains : écrit l'email (texte et HTML) et l'envoie, ou l'affiche en mode aperçu."""
     blocs = [
         choix["titre"],
         f"Ce qui s'est passé\n{choix['ce_qui_sest_passe']}",
-        f"Pourquoi ça compte\n{choix['pourquoi_ca_compte']}",
+        f"Pourquoi ça compte ?\n{choix['pourquoi_ca_compte']}",
     ]
 
     # Le bloc « À vérifier » n'apparaît que s'il y a quelque chose à dire.
@@ -142,16 +182,19 @@ def envoyer(choix: dict, apercu: bool) -> None:
         blocs.append(f"À vérifier\n{choix['reste_a_confirmer']}")
 
     blocs += [
-        f"À retenir : {choix['a_retenir']}",
-        f"Lire la source : {choix['url']}",
-        "Pour ne plus recevoir ce message, réponds simplement « stop ».",
+        f"À retenir\n{choix['a_retenir']}",
+        f"Lire la source\n{choix['url']}",
+        PIED_DE_PAGE,
     ]
 
     corps = "\n\n".join(blocs) + "\n"
+    page_html = construire_html(choix)
 
     if apercu:
+        Path("apercu.html").write_text(page_html, encoding="utf-8")
         print("----- APERÇU (rien n'est envoyé) -----\n")
         print(corps)
+        print("Version avec gras enregistrée dans apercu.html (facultatif : ouvre-la dans ton navigateur).")
         return
 
     expediteur = variable("EMAIL_SENDER")
@@ -164,10 +207,11 @@ def envoyer(choix: dict, apercu: bool) -> None:
 
     message = EmailMessage()
     message["Subject"] = f"La news IA de la semaine : {choix['titre']}"
-    message["From"] = f"Brief IA <{expediteur}>"
+    message["From"] = f"{NOM} <{expediteur}>"
     # Les destinataires ne se voient pas : on les passe à part, pas dans l'en-tête.
     message["To"] = expediteur
     message.set_content(corps)
+    message.add_alternative(page_html, subtype="html")
 
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as serveur:
         serveur.login(expediteur, mot_de_passe)
