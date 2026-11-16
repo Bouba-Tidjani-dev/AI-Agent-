@@ -2,8 +2,8 @@ name: Veille hebdomadaire
 
 on:
   schedule:
-    # Chaque lundi à 07:00 UTC, soit 08:00 à Garoua
-    - cron: "0 7 * * 1"
+    # Chaque lundi à 10:35 UTC, soit 11:35 à Garoua
+    - cron: "35 10 * * 1"
   # Permet de le lancer à la main depuis GitHub, pour tester
   workflow_dispatch:
 
