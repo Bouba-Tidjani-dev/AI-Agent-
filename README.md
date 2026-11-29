@@ -1,6 +1,6 @@
 # Agent IA from scratch avec Python et Gemini
 
-Un agent IA construit sans framework, avec des outils gratuits, pour comprendre ce qui se passe vraiment sous le capot. Le projet est né pour ma session « Construire un agent IA avec Python et Gemini » au DevFest Garoua 2026.
+Un agent IA construit sans framework, avec des outils gratuits, pour comprendre ce qui se passe vraiment sous le capot. Projet DevFest Garoua 2026.
 
 Il contient deux programmes :
 
@@ -106,7 +106,7 @@ EMAIL_TO=toi@gmail.com,ami@gmail.com
 GEMINI_MODEL=
 ```
 
-Ne publie jamais ton fichier `.env`. Il doit rester sur ton ordinateur, et il est ignoré par Git.
+Ton fichier `.env` doit etre ignoré par Git.
 
 ## Lancer l'agent
 
