@@ -179,10 +179,3 @@ docs/               les schémas d'architecture
 .github/workflows/  l'automatisation GitHub Actions
 ```
 
-## Auteur
-
-Bouba Tidjani, étudiant en 4e année Arts et IA à Garoua.
-GitHub : [Bouba-Tidjani-dev](https://github.com/Bouba-Tidjani-dev)
-LinkedIn : [bouba-tidjani](https://linkedin.com/in/bouba-tidjani)
-
-Si tu testes le projet, ou si quelque chose bloque, écris-moi, j'aimerais voir ce que tu en fais.
